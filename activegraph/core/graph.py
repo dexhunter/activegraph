@@ -344,9 +344,8 @@ class Graph:
         """
         return self.objects(type=object_type, where=where)
 
-    def has_object_of_type(self, type_: str) -> bool:
-        # Pushed down via find_objects (scopes the scan to ``type_``).
-        return bool(self._state.find_objects(type_))
+    def has_object_of_type(self, type_: Optional[str]) -> bool:
+        return self._state.has_object_of_type(type_)
 
     # ---------- listener API (runtime hooks here) ----------
 

@@ -218,6 +218,7 @@ class FalkorDBGraphStore(GraphStore):
         statements = (
             "CREATE INDEX FOR (n:AGNode) ON (n.id)",
             "CREATE INDEX FOR (n:AGObject) ON (n.id)",
+            "CREATE INDEX FOR (n:AGObject) ON (n.type)",
             "CREATE INDEX FOR ()-[r:AGRelation]->() ON (r.id)",
             "CREATE INDEX FOR ()-[r:AGRelation]->() ON (r.type)",
             "CREATE INDEX FOR (n:AGPatch) ON (n.id)",
@@ -380,6 +381,26 @@ class FalkorDBGraphStore(GraphStore):
         ]
 
     # ---- query hooks (pushdown) ----
+
+    def has_object_of_type(self, type_: Optional[str]) -> bool:
+        # FalkorDB range indexes omit empty strings, so preserve that valid
+        # type with a label scan. Every branch returns at most one scalar cell.
+        if type_ is None:
+            query = (
+                "MATCH (o:AGObject) "
+                "WHERE $type IS NULL "
+                "RETURN 1 LIMIT 1"
+            )
+        elif type_ == "":
+            query = (
+                "MATCH (o:AGObject) "
+                "WHERE toString(o.type) = $type "
+                "RETURN 1 LIMIT 1"
+            )
+        else:
+            query = "MATCH (o:AGObject {type: $type}) RETURN 1 LIMIT 1"
+        result = self._g.ro_query(query, params={"type": type_})
+        return bool(result.result_set)
 
     def find_objects(self, type: Optional[str] = None) -> list[Object]:
         # Type filter runs in the database; $type is NULL -> every object.

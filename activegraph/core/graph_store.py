@@ -16,7 +16,8 @@ GraphStore is recoverable (replay the log); losing the EventStore is not.
 
 The interface is deliberately small: upsert/get/remove/enumerate for each
 of the three entity kinds, plus ``clear`` and ``close``. On top of that it
-exposes a few **optional query hooks** — :meth:`GraphStore.find_objects`,
+exposes a few **optional query hooks** —
+:meth:`GraphStore.has_object_of_type`, :meth:`GraphStore.find_objects`,
 :meth:`GraphStore.find_objects_in_types`, :meth:`GraphStore.find_relations`,
 :meth:`GraphStore.neighborhood`, and :meth:`GraphStore.match_chain` — which
 default to a plain Python scan over ``all_objects`` / ``all_relations`` (so the
@@ -124,6 +125,13 @@ class GraphStore(ABC):
     # GraphStoreConformance suite pins this). They use only Object / Relation
     # attributes — never the ``where`` evaluator — so backends stay decoupled
     # from query-language details and there is no import cycle with core.graph.
+
+    def has_object_of_type(self, type_: Optional[str]) -> bool:
+        """Return whether any object matches type_.
+
+        None means any object, matching find_objects.
+        """
+        return bool(self.find_objects(type_))
 
     def find_objects(self, type: Optional[str] = None) -> list["Object"]:
         """Return objects, optionally filtered to those whose ``type`` equals

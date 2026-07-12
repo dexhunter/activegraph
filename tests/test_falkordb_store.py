@@ -70,6 +70,35 @@ class TestFalkorDBGraphStoreConformance(GraphStoreConformance):
             self._store = None
 
 
+def test_has_object_of_type_does_not_decode_payloads(monkeypatch):
+    from activegraph.core.graph import Object
+    from activegraph.store import falkordb as falkordb_module
+    from activegraph.store.falkordb import FalkorDBGraphStore
+
+    store = FalkorDBGraphStore(graph_name="ag_has_object_type")
+    store.clear()
+    try:
+        store.put_object(
+            Object(id="a", type="memo", data={"large": "payload"}, version=1, provenance={})
+        )
+        store.put_object(
+            Object(id="b", type="", data={"empty": True}, version=1, provenance={})
+        )
+
+        def fail_decode(*args, **kwargs):
+            raise AssertionError("existence query decoded a payload")
+
+        with monkeypatch.context() as context:
+            context.setattr(falkordb_module.json, "loads", fail_decode)
+            assert store.has_object_of_type("memo") is True
+            assert store.has_object_of_type("") is True
+            assert store.has_object_of_type("missing") is False
+            assert store.has_object_of_type(None) is True
+    finally:
+        store.clear()
+        store.close()
+
+
 def test_graph_runs_on_falkordb_backend():
     from activegraph.core.graph import Graph
     from activegraph.store.falkordb import FalkorDBGraphStore

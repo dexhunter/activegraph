@@ -202,6 +202,26 @@ class GraphStoreConformance(ABC):
 
     # ---- query hooks (pushdown) ----
 
+    def test_has_object_of_type(self) -> None:
+        try:
+            store = self.make_store()
+            store.put_object(self._obj("o1", type_="memo"))
+            store.put_object(self._obj("o2", type_="memo"))
+            store.put_object(self._obj("o3", type_=""))
+            assert store.has_object_of_type("memo") is True
+            assert store.has_object_of_type("") is True
+            assert store.has_object_of_type("missing") is False
+            assert store.has_object_of_type(None) is True
+
+            store.remove_object("o1")
+            assert store.has_object_of_type("memo") is True
+            store.remove_object("o2")
+            assert store.has_object_of_type("memo") is False
+            store.remove_object("o3")
+            assert store.has_object_of_type(None) is False
+        finally:
+            self.cleanup()
+
     def test_find_objects(self) -> None:
         try:
             store = self.make_store()

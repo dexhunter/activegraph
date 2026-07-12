@@ -25,6 +25,12 @@ passing with zero fixture regeneration).
 
 ### Added
 
+- **FalkorDB object-type existence push-down** (issue #64). The optional
+  `GraphStore.has_object_of_type` hook keeps the Python default as its
+  semantic source of truth while FalkorDB answers with one bound scalar
+  query. Existence checks no longer fetch or JSON-decode matching object
+  payloads, and an `AGObject(type)` index backs non-empty type lookups.
+
 - **Context-read tracing** (CONTRACT v1.10 #1). New instance
   configuration `Runtime(trace_context_reads=True)` (also on
   `Runtime.load`; forks inherit the parent's posture). When enabled,

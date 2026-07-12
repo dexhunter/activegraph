@@ -8377,3 +8377,18 @@ ignored" sentence is superseded (overlay marker in place).
   split above is the honest scope; extending it (e.g. tool-side reads)
   is a separate amendment, not a silent widening.
 - **No new storage backends, no other API changes.**
+
+## v1.11 #1. Object-type existence is an optional query hook
+
+Issue #64 extends the v1.2 #4 query-hook contract with
+``GraphStore.has_object_of_type(type_)``. The hook is non-abstract so existing
+third-party stores remain compatible. Its base implementation,
+``bool(find_objects(type_))``, is the semantic source of truth, including the
+existing behavior where ``None`` means any object.
+
+Backend overrides MUST be conformance-equivalent and MAY use a scalar
+existence query that does not materialize matching objects. The FalkorDB
+override uses bound parameters, returns at most one scalar cell, performs no
+writes, and preserves empty-string object types even though its range index
+does not retain empty strings. ``GraphStoreConformance`` locks present,
+absent, empty-string, multiple-match, add, remove-last, and ``None`` behavior.
